@@ -1,0 +1,47 @@
+config:
+  target: "http://localhost:5000"
+  phases:
+    - duration: 60
+      arrivalRate: 5
+      rampTo: 50
+      name: "Warm up"
+    - duration: 120
+      arrivalRate: 50
+      name: "Sustained load"
+    - duration: 60
+      arrivalRate: 50
+      rampTo: 100
+      name: "Spike test"
+
+scenarios:
+  - name: "Browse products"
+    flow:
+      - get:
+          url: "/api/products"
+          expect:
+            - statusCode: 200
+            - contentType: json
+      - think: 1
+      - get:
+          url: "/api/products/{{ $randomString() }}"
+          expect:
+            - statusCode: [200, 404]
+
+  - name: "User authentication"
+    flow:
+      - post:
+          url: "/api/auth/register"
+          json:
+            email: "user-{{ $randomNumber(1000, 9999) }}@example.com"
+            password: "password123"
+            name: "Test User {{ $randomNumber(1, 100) }}"
+          expect:
+            - statusCode: [201, 400]
+      - think: 2
+      - post:
+          url: "/api/auth/login"
+          json:
+            email: "user-{{ $randomNumber(1000, 9999) }}@example.com"
+            password: "password123"
+          expect:
+            - statusCode: [200, 401]
